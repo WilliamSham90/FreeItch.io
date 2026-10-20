@@ -1,119 +1,128 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <link rel="shortcut icon" href="#" />
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/themes/light.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/themes/dark.css"
-    />
-    <script type="module">
-      // Set the base path so Shoelace can load its assets (icons, etc.)
-      import { setBasePath } from "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/utilities/base-path.js";
-      setBasePath(
-        "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/",
-      );
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>itch Sale – every 100% off deal on itch.io</title>
+    <meta name="description" content="Games, asset packs, tools and books that are 100% off on itch.io right now, refreshed every 6 hours." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1f4bff" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231f4bff' d='M3 5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l12.8 12.8a2 2 0 0 1 0 2.8L18.2 29.4a2 2 0 0 1-2.8 0L2.6 16.6A2 2 0 0 1 2 15.2z'/%3E%3Ccircle cx='9' cy='9' r='2.5' fill='%23fff'/%3E%3C/svg%3E" />
 
-      // Import only the components you use
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/switch/switch.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/select/select.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/option/option.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/button/button.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/icon/icon.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/drawer/drawer.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/card/card.js";
-      import "https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.3.0/dist/components/badge/badge.js";
-    </script>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" />
     <link rel="stylesheet" href="style.css" />
 
-    <title>Freetchio - Find 100% discounts on itch.io</title>
+    <script>
+      // Before first paint: apply the saved theme, and hide what the intro animates in (script.js undoes this if GSAP is missing).
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/Flip.min.js" defer></script>
+    <script type="module" src="script.js"></script>
   </head>
   <body>
-    <nav>
-      <div class="nav-column">
-        <div id="app-title">
-          <h1>Freetchio</h1>
-          <h6>- Find 100% discounts on itch.io</h6>
+    <header class="hero">
+      <div class="wrap topbar">
+        <a class="brand" href="./" aria-label="itch Sale home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l12.8 12.8a2 2 0 0 1 0 2.8L18.2 29.4a2 2 0 0 1-2.8 0L2.6 16.6A2 2 0 0 1 2 15.2z" /><circle cx="9" cy="9" r="2.5" /></svg>
+          itch Sale
+        </a>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark theme">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9A9 9 0 0 0 12 3zm0 16V5a7 7 0 0 1 0 14z" /></svg>
+          </button>
+          <button class="text-btn" id="about-open" type="button">About</button>
         </div>
-        <div id="filters" class="contain-shoelace">
-          <sl-switch id="sort-by-date">Sort by date</sl-switch>
-          <sl-switch id="hide-viewed-items">Hide viewed items</sl-switch>
-          <div id="filter-categories">
-            <span>Filter by categories</span>
-            <sl-select
-              id="select-category"
-              placeholder="All"
-              max-options-visible="1"
-              multiple
-              clearable
-              size="small"
-            >
-              <sl-option value="game-assets">game-assets</sl-option>
-              <sl-option value="games">games</sl-option>
-              <sl-option value="books">books</sl-option>
-              <sl-option value="comics">comics</sl-option>
-              <sl-option value="tools">tools</sl-option>
-              <sl-option value="game-mods">mods</sl-option>
-              <sl-option value="soundtracks">soundtracks</sl-option>
-              <sl-option value="physical-games">physical games</sl-option>
-              <sl-option value="misc">misc</sl-option>
-            </sl-select>
+      </div>
+
+      <div class="wrap hero-copy">
+        <h1 class="headline">
+          <span class="line"><span><span id="count">0</span> things on itch.io</span></span>
+          <span class="line"><span>are 100% off right now.</span></span>
+        </h1>
+        <p class="lede" id="updated">Games, asset packs, tools, books and more, collected from itch.io sales every 6 hours.</p>
+      </div>
+    </header>
+
+    <section class="filters" aria-label="Filter deals">
+      <div class="wrap filters-row">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z" /></svg>
+          <span class="sr-only">Search deals</span>
+          <input id="search" type="search" placeholder="Search titles, authors, genres" autocomplete="off" />
+        </label>
+
+        <fieldset class="segmented">
+          <legend class="sr-only">Sort by</legend>
+          <label><input type="radio" name="sort" value="newest" checked /><span>Newest</span></label>
+          <label><input type="radio" name="sort" value="ending" /><span>Ending soon</span></label>
+        </fieldset>
+
+        <label class="switch">
+          <input id="hide-viewed" type="checkbox" role="switch" />
+          <span class="switch-track" aria-hidden="true"></span>
+          Hide viewed
+        </label>
+      </div>
+
+      <div class="wrap">
+        <div class="chips" id="categories" role="group" aria-label="Categories"></div>
+      </div>
+    </section>
+
+    <main class="wrap">
+      <p class="status" id="status" aria-live="polite">Loading deals…</p>
+      <noscript><p class="status">itch Sale needs JavaScript to load the deals.</p></noscript>
+      <ul class="grid" id="grid"></ul>
+      <div class="empty" id="empty" hidden>
+        <p>Nothing matches these filters.</p>
+        <button class="text-btn" id="reset" type="button">Clear filters</button>
+      </div>
+    </main>
+
+    <footer class="wrap footer">
+      <p>Not affiliated with itch.io. Prices can change at any time, so check the store page before you download.</p>
+    </footer>
+
+    <template id="card-template">
+      <li class="card">
+        <a class="card-link" target="_blank" rel="noopener noreferrer">
+          <div class="cover"><img alt="" width="315" height="250" loading="lazy" decoding="async" /></div>
+          <div class="card-body">
+            <h2 class="card-title"></h2>
+            <p class="card-author"></p>
+            <p class="card-desc"></p>
           </div>
-        </div>
+          <div class="card-meta">
+            <span class="card-category"></span>
+            <span class="card-ends"></span>
+          </div>
+          <span class="viewed-tag">Viewed</span>
+          <span class="sr-only">(opens itch.io in a new tab)</span>
+        </a>
+      </li>
+    </template>
+
+    <dialog class="about" id="about" aria-labelledby="about-title">
+      <div class="about-body">
+        <h2 id="about-title">About itch Sale</h2>
+        <p>
+          itch Sale lists every item on itch.io that is currently 100% off. A scheduled job reads itch.io's sale pages every
+          6 hours, keeps the full discounts and drops anything that has expired.
+        </p>
+        <p>
+          Built on <a href="https://github.com/ShaigroRB/freetchio" target="_blank" rel="noopener noreferrer">Freetchio</a>
+          by Shaigro. Source on
+          <a href="https://github.com/WilliamSham90/FreeItch.io" target="_blank" rel="noopener noreferrer">GitHub</a>.
+        </p>
+        <form method="dialog"><button class="text-btn">Close</button></form>
       </div>
-      <div class="nav-column contain-shoelace">
-        <sl-button variant="danger" size="medium" circle id="toggle-theme">
-          <sl-icon name="sun-fill" label="Toggle theme"></sl-icon>
-        </sl-button>
-        <sl-button variant="danger" size="medium" circle id="open-info">
-          <sl-icon name="question-circle-fill" label="More info"></sl-icon>
-        </sl-button>
-      </div>
-    </nav>
-
-    <div id="cards" class="contain-shoelace"></div>
-
-    <sl-drawer
-      label="About"
-      class="drawer-overview contain-shoelace"
-      id="info-drawer"
-    >
-      The goal of Freetchio is to make it easy to find 100% discounts on
-      itch.io.
-
-      <br />
-      <br />
-      The code can be found on GitHub:
-      <sl-button
-        variant="text"
-        href="https://github.com/ShaigroRB/freetchio"
-        target="_blank"
-      >
-        <sl-icon slot="suffix" name="link-45deg"></sl-icon>
-        the website
-      </sl-button>
-      <sl-button
-        variant="text"
-        href="https://github.com/ShaigroRB/go-free-discount-itch"
-        target="_blank"
-      >
-        <sl-icon slot="suffix" name="link-45deg"></sl-icon>
-        the scraper lib
-      </sl-button>
-      <div slot="footer">
-        <br />
-        © 2023-2025 Shaigro
-        <br />
-      </div>
-    </sl-drawer>
-
-    <script type="module" src="script.js"></script>
+    </dialog>
   </body>
 </html>
