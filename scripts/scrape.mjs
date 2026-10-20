@@ -56,6 +56,16 @@ export function parseSaleDates(html) {
   };
 }
 
+/** Reads the pre-sale price ("$9.99", "1.00€") from a game's /data.json. Null if missing or malformed. */
+export function parseOriginalPrice(json) {
+  try {
+    const price = JSON.parse(json).original_price;
+    return typeof price === "string" && price.length <= 16 && /\d/.test(price) ? price : null;
+  } catch {
+    return null;
+  }
+}
+
 async function get(url, tries = 5) {
   for (let attempt = 1; ; attempt++) {
     await sleep(DELAY_MS);
@@ -89,9 +99,13 @@ async function scrapeCategory(category, saleDates) {
   for (const { sales_link, ...item } of found.values()) {
     if (!saleDates.has(sales_link)) saleDates.set(sales_link, parseSaleDates((await get(HOST + sales_link)) ?? ""));
     const dates = saleDates.get(sales_link);
-    if (dates.end_date && Date.parse(dates.end_date) > now) items.push({ ...item, ...dates });
+    if (!dates.end_date || Date.parse(dates.end_date) <= now) continue;
+    // The original price is a nice-to-have: one failed lookup shouldn't sink the whole scrape.
+    const data = await get(`${item.link}/data.json`).catch(() => null);
+    items.push({ ...item, ...dates, original_price: parseOriginalPrice(data ?? "") });
   }
-  console.log(`${category}: ${items.length} free`);
+  const priced = items.filter((item) => item.original_price).length;
+  console.log(`${category}: ${items.length} free, ${priced} with an original price`);
   return items;
 }
 

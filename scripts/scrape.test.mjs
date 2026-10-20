@@ -1,7 +1,7 @@
 // node --test scripts/scrape.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCell, parseSaleDates } from "./scrape.mjs";
+import { parseCell, parseOriginalPrice, parseSaleDates } from "./scrape.mjs";
 
 // Trimmed copy of a real itch.io browse cell (attribute order is shuffled by itch.io on purpose).
 const cell = (saleTag) =>
@@ -24,6 +24,14 @@ test("parses a -100% cell", () => {
 test("skips partial discounts and non-https links", () => {
   assert.equal(parseCell(cell("-50%")), null);
   assert.equal(parseCell(cell("-100%").replaceAll("https://waleedzo", "javascript:alert(1)//")), null);
+});
+
+test("reads the original price and rejects junk", () => {
+  assert.equal(parseOriginalPrice(`{"price":"$0.00","original_price":"$9.99","sale":{"rate":100}}`), "$9.99");
+  assert.equal(parseOriginalPrice(`{"original_price":"1.00€"}`), "1.00€");
+  assert.equal(parseOriginalPrice(`{"price":"$0.00"}`), null);
+  assert.equal(parseOriginalPrice(`{"original_price":"<img src=x onerror=alert(1)>"}`), null);
+  assert.equal(parseOriginalPrice("<html>not json</html>"), null);
 });
 
 test("reads sale dates", () => {

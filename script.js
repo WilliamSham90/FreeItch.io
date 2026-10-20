@@ -87,6 +87,9 @@ function createCard(item) {
   if (item.img_link) img.src = item.img_link;
   else img.remove();
 
+  if (item.original_price) part(".price-was s").textContent = item.original_price;
+  else part(".price-was").remove();
+
   part(".card-title").textContent = item.title;
   part(".card-author").textContent = item.author ? `by ${item.author}` : "";
   part(".card-desc").textContent = item.description;
