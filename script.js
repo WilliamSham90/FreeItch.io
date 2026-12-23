@@ -11,7 +11,7 @@ const CATEGORY_LABELS = {
 };
 
 const SORTS = {
-  newest: (a, b) => Date.parse(b.start_date ?? 0) - Date.parse(a.start_date ?? 0),
+  newest: (a, b) => (Date.parse(b.start_date) || 0) - (Date.parse(a.start_date) || 0), // no start date sorts last
   ending: (a, b) => Date.parse(a.end_date) - Date.parse(b.end_date),
 };
 
@@ -24,7 +24,7 @@ const search = $("#search");
 const hideViewed = $("#hide-viewed");
 const about = $("#about");
 
-// GSAP is an enhancement: without it (CDN down) or with reduced motion, everything still works, just without animation.
+// GSAP is an enhancement: without it or with reduced motion, everything still works, just without animation.
 const hasGsap = "gsap" in window && "Flip" in window;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const canAnimate = () => hasGsap && !reduceMotion.matches;
@@ -58,6 +58,12 @@ const filters = {
 
 let items = [];
 let flip;
+let enter;
+
+const onScreen = (el) => {
+  const box = el.getBoundingClientRect(); // all zeros for a hidden card
+  return box.bottom > 0 && box.top < innerHeight;
+};
 
 const timeLeft = (endDate) => {
   const mins = Math.floor((Date.parse(endDate) - Date.now()) / 60000);
@@ -131,24 +137,28 @@ function render({ animate = true } = {}) {
 
   updateChips(pool);
 
-  // Flip: record where every card is, change the layout, then animate from the old positions to the new ones.
+  // Flip: record where the cards are, change the layout, then animate from the old positions to the new ones.
+  // Only cards on screen take part: with hundreds of deals, animating all of them froze the page for over a second.
   const useFlip = animate && canAnimate();
   flip?.progress(1);
-  const state = useFlip && Flip.getState(grid.children);
+  enter?.progress(1);
+  const before = useFlip ? [...grid.children].filter(onScreen) : [];
+  const state = useFlip && Flip.getState(before);
   const visible = new Set(shown);
   for (const item of items) item.el.hidden = !visible.has(item);
   grid.append(...shown.map((item) => item.el));
 
   if (state) {
+    const clean = { clearProps: "opacity,visibility,transform" };
+    const entering = shown.map((item) => item.el).filter((el) => !before.includes(el) && onScreen(el));
     flip = Flip.from(state, {
       duration: 0.55,
       ease: "power2.inOut",
       absoluteOnLeave: true, // keeps the grid's height stable so the page doesn't jump
-      onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: 0.4, delay: 0.15 }),
       onLeave: (els) => gsap.to(els, { autoAlpha: 0, scale: 0.9, duration: 0.3 }),
+      onComplete: () => gsap.set(before, clean), // the cards that left are display:none by now; drop the fade's inline styles
     });
-  } else if (hasGsap) {
-    gsap.set(grid.children, { clearProps: "opacity,visibility,transform" });
+    enter = gsap.from(entering, { autoAlpha: 0, scale: 0.9, duration: 0.4, delay: 0.15, ...clean });
   }
 
   status.textContent =
