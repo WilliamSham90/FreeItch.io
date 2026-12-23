@@ -1,7 +1,7 @@
 // node --test scripts/scrape.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCell, parseOriginalPrice, parseSaleDates } from "./scrape.mjs";
+import { parseCell, parseOriginalPrice, parseSaleDates, retryDelay, stillValid } from "./scrape.mjs";
 
 // Trimmed copy of a real itch.io browse cell (attribute order is shuffled by itch.io on purpose).
 const cell = (saleTag) =>
@@ -37,4 +37,23 @@ test("reads the original price and rejects junk", () => {
 test("reads sale dates", () => {
   const html = `init_Sale('#sale_9253920', {"start_date":"2026-10-17T19:55:00Z","end_date":"2026-10-24T19:55:00Z","id":206340});`;
   assert.deepEqual(parseSaleDates(html), { start_date: "2026-10-17T19:55:00Z", end_date: "2026-10-24T19:55:00Z" });
+});
+
+test("backs off longer each retry, or for as long as the server asks", () => {
+  assert.equal(retryDelay(1), 5000);
+  assert.equal(retryDelay(3), 20000);
+  assert.equal(retryDelay(1, "30"), 30000);
+  assert.equal(retryDelay(1, "Wed, 23 Dec 2026 07:28:00 GMT"), 5000); // date form of Retry-After: keep our own schedule
+  assert.equal(retryDelay(20, "9999"), 120000);
+});
+
+test("reuses last run's record only for the same, still-running sale", () => {
+  const item = { id: "1", sales_link: "/s/1/a" };
+  const known = { ...item, end_date: "2026-10-24T19:55:00Z", original_price: "$9.99" };
+  const during = Date.parse("2026-10-20T00:00:00Z");
+  assert.equal(stillValid(known, item, during), known);
+  assert.equal(stillValid(known, item, Date.parse("2026-10-25T00:00:00Z")), null); // sale over (or extended): look it up again
+  assert.equal(stillValid(known, { ...item, sales_link: "/s/2/b" }, during), null); // moved to another sale
+  assert.equal(stillValid(undefined, item, during), null); // new item
+  assert.equal(stillValid({ id: "1", end_date: known.end_date }, item, during), null); // data from before sales_link was kept
 });
